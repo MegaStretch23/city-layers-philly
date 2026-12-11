@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>City Layers: Philadelphia (pilot extent)</title>
+<link rel="icon" href="data:,">
+<script src="https://unpkg.com/deck.gl@^9.0.0/dist.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #f4f5f7; }
+  #panel { position: absolute; z-index: 2; top: 12px; left: 12px; width: 300px; max-width: calc(100vw - 24px);
+           background: #fff; border-radius: 8px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.15); font-size: 13px; line-height: 1.4; }
+  #panel h1 { font-size: 16px; margin: 0 0 4px; }
+  #panel p { margin: 6px 0; color: #333; }
+  #panel label { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; flex: none; }
+  .count { color: #666; margin-left: auto; white-space: nowrap; }
+  #build { color: #555; font-size: 12px; border-top: 1px solid #e5e5e5; padding-top: 8px; margin-top: 10px; }
+  #panel a { color: #1d4ed8; }
+  #tip { font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>City Layers: Philadelphia</h1>
+  <p>Pilot extent: Old City to Penn's Landing. Free view. Toggle the layers below.</p>
+  <label><input type="checkbox" data-layer="parcels" checked><span class="swatch" style="background:rgba(70,130,180,.35);border:1px solid #2d4f73"></span>Parcels (DOR)<span class="count" id="n-parcels"></span></label>
+  <label><input type="checkbox" data-layer="zoning" checked><span class="swatch" style="background:#c9b458"></span>Zoning base districts<span class="count" id="n-zoning"></span></label>
+  <label><input type="checkbox" data-layer="flood" checked><span class="swatch" style="background:rgba(30,144,255,.5)"></span>FEMA flood hazard areas<span class="count" id="n-flood"></span></label>
+  <label><input type="checkbox" data-layer="canopy" checked><span class="swatch" style="background:rgba(34,139,34,.55)"></span>Tree canopy change (hex)<span class="count" id="n-canopy"></span></label>
+  <div id="build">Loading build information...</div>
+  <p>Sources: <span id="sources"></span></p>
+</div>
+<div id="tip"></div>
+
+<script>
+const EXTENT_VIEW = { longitude: -75.139, latitude: 39.945, zoom: 14.2, pitch: 0, bearing: 0 };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PALETTE = ['#c9b458','#e3a857','#9bbf6a','#7fb3d5','#b59ad6','#e88f8f','#8fd3c4','#d6c3a0'];
+const zoneColor = code => {
+  const k = String(code ?? '');
+  const i = k ? k.charCodeAt(0) % PALETTE.length : 0;
+  return hexToRgba(PALETTE[i], 110);
+};
+function hexToRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, a];
+}
+const visible = { parcels: true, zoning: true, flood: true, canopy: true };
+const tipEl = document.getElementById('tip');
+
+const LAYERS = {
+  zoning: { url: 'data/zoning.geojson', line: [90, 80, 40, 200], fill: f => zoneColor(f.properties.code), lineWidth: 1 },
+  flood:  { url: 'data/flood.geojson', line: [20, 90, 170, 220],
+            fill: f => f.properties.sfha_tf === 'T' ? [30, 144, 255, 130] : [120, 190, 240, 70], lineWidth: 1 },
+  canopy: { url: 'data/canopy.geojson', line: [30, 90, 30, 200],
+            fill: f => { const p = f.properties.pct_change;
+                         if (p == null) return [200, 200, 200, 60];
+                         return p >= 0 ? [34, 139, 34, 140] : [200, 70, 40, 140]; }, lineWidth: 1 },
+  parcels:{ url: 'data/parcels.geojson', line: [30, 60, 100, 200], fill: () => [70, 130, 180, 60], lineWidth: 1 }
+};
+
+const ORDER = ['zoning', 'flood', 'canopy', 'parcels'];   // parcels drawn on top so lots stay clickable
+
+function buildLayers() {
+  return ORDER.filter(k => visible[k]).map(k => {
+    const d = LAYERS[k];
+    return new deck.GeoJsonLayer({
+      id: k,
+      data: d.url,
+      pickable: true,
+      stroked: true,
+      filled: true,
+      lineWidthUnits: 'pixels',
+      getLineWidth: d.lineWidth,
+      getLineColor: d.line,
+      getFillColor: d.fill,
+      autoHighlight: true,
+      highlightColor: [255, 255, 255, 90]
+    });
+  });
+}
+
+const deckgl = new deck.Deck({
+  initialViewState: EXTENT_VIEW,
+  controller: true,
+  layers: buildLayers(),
+  getTooltip: ({ object, layer }) => {
+    if (!object) return null;
+    const p = object.properties || {};
+    const rows = Object.entries(p).filter(([, v]) => v !== null && v !== '').slice(0, 8)
+      .map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<br>');
+    return { html: `<div style="background:#fff;color:#111;padding:6px 8px;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25)"><b>${esc(layer.id)}</b><br>${rows}</div>` };
+  }
+});
+
+document.querySelectorAll('input[data-layer]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    visible[cb.dataset.layer] = cb.checked;
+    deckgl.setProps({ layers: buildLayers() });
+  });
+});
+
+fetch('data/manifest.json').then(r => r.json()).then(m => {
+  for (const k of Object.keys(m.rows)) {
+    document.getElementById('n-' + k).textContent = m.rows[k].toLocaleString('en-US');
+  }
+  document.getElementById('build').textContent =
+    `Build date (UTC) ${m.build_date_utc}. Source data fetched ${m.data_fetched_utc}. ` +
+    `Dated snapshot: it does not update by itself.`;
+  document.getElementById('sources').innerHTML = Object.values(m.sources)
+    .map(s => `<a href="${esc(s.service)}" target="_blank" rel="noopener">${esc(s.title)}</a> (source last edit ${esc(s.source_last_edit)})`)
+    .join('; ');
+}).catch(err => {
+  document.getElementById('build').textContent = 'Could not load data/manifest.json: ' + err;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "build_date_utc": "2026-12-11",
+  "data_fetched_utc": "2026-12-11T17:45:44+00:00",
+  "extent_wgs84": [
+    -75.15,
+    39.935,
+    -75.128,
+    39.955
+  ],
+  "rows": {
+    "parcels": 5078,
+    "zoning": 268,
+    "flood": 13,
+    "canopy": 34
+  },
+  "sources": {
+    "parcels": {
+      "title": "Parcels (DOR)",
+      "source": "City of Philadelphia DOR parcel layer (ArcGIS, org fLeGjb7u4uXqeF9q)",
+      "service": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/DOR_Parcel/FeatureServer/0",
+      "source_last_edit": "2026-12-11"
+    },
+    "zoning": {
+      "title": "Zoning base districts",
+      "source": "City of Philadelphia zoning base districts, 2025-12 edition",
+      "service": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/zoning_basedistricts_122025/FeatureServer/0",
+      "source_last_edit": "2026-03-06"
+    },
+    "flood": {
+      "title": "FEMA flood hazard areas",
+      "source": "FEMA flood hazard areas, Philadelphia 2023 update (fema_floodplain_2023)",
+      "service": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/fema_floodplain_2023/FeatureServer/0",
+      "source_last_edit": "2025-04-15"
+    },
+    "canopy": {
+      "title": "Tree canopy change (hex grid)",
+      "source": "Philadelphia tree canopy change hex grid (hex_tree_canopy, 2008 vs 2018)",
+      "service": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/hex_tree_canopy/FeatureServer/0",
+      "source_last_edit": "2025-01-28"
+    }
+  }
+}
