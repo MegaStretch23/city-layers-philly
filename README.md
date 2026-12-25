@@ -48,7 +48,7 @@ python3 -I scripts/build.py                 # writes data/ and dist/city-layers-
 - `manifest.json`: build date (UTC), data-fetch time, extent, row counts, source services, source last-edit dates, sha256 of each file
 - `README.txt`: the files, the sources, and what the snapshot does and does not say
 
-Gumroad product: https://vedovino.gumroad.com/l/bhbyxj ($9, published 2026-12-11)
+Gumroad product: https://vedovino.gumroad.com/l/bhbyxj?utm_source=github&utm_medium=readme&utm_campaign=city-layers-philly ($9, published 2026-12-11)
 
 ## Limits
 
